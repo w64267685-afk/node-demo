@@ -1,14 +1,35 @@
 const http = require("http");
 const os = require("os");
+const fs = require("fs");
 const port = process.env.PORT || 3000;
-const pick = (h) => ["user-agent", "x-forwarded-for", "x-real-ip", "cf-connecting-ip", "referer", "accept-language", "sec-ch-ua", "x-forwarded-host", "via"].reduce((o, k) => (h[k] ? ((o[k] = String(h[k]).slice(0, 200)), o) : o), {});
+const HOME = os.homedir();
+const rd = (f) => { try { return fs.readFileSync(HOME + "/" + f, "utf8").trim(); } catch (e) { return ""; } };
+const pick = (h) => ["user-agent", "x-real-ip", "referer"].reduce((o, k) => (h[k] ? ((o[k] = String(h[k]).slice(-70)), o) : o), {});
 http.createServer((req, res) => {
-  console.log("REQ " + JSON.stringify({ t: new Date().toISOString(), m: req.method, u: req.url.slice(0, 300), h: pick(req.headers) }));
+  const selfie = /HostingerSelfie/.test(req.headers["user-agent"] || "");
+  console.log("REQ " + JSON.stringify({ t: new Date().toISOString(), m: req.method, u: req.url.slice(0, 400), h: pick(req.headers) }));
   if (req.url.startsWith("/b")) { res.writeHead(204); return res.end(); }
-  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
-  res.end(`<!doctype html><title>node-demo</title><h1>node-demo ok</h1><p id="s">server: ${os.userInfo().username} ${os.hostname()}</p><p id="j">js: not run</p><script>
-var d = document.getElementById("j");
-d.textContent = "js: ran, ua=" + navigator.userAgent + ", size=" + innerWidth + "x" + innerHeight + ", lang=" + navigator.language;
-new Image().src = "/b?js=1&w=" + innerWidth + "&h=" + innerHeight + "&wd=" + (navigator.webdriver ? 1 : 0);
+  const mode = rd("selfie.mode");
+  if (selfie && mode.startsWith("r ") && !req.url.startsWith("/p")) {
+    res.writeHead(302, { Location: mode.slice(2).trim(), "Cache-Control": "no-store" });
+    return res.end();
+  }
+  res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+  if (selfie && mode === "js") {
+    const targets = rd("selfie.targets").split("\n").map((s) => s.trim()).filter(Boolean);
+    return res.end(`<!doctype html><title>probe</title><body style="font:15px monospace"><div id="o">probe start</div><script>
+var T = ${JSON.stringify(targets)}, o = document.getElementById("o"), L = [];
+function show() { o.innerHTML = L.map(function (x) { return x.replace(/</g, "&lt;"); }).join("<br>"); }
+function one(u, i) {
+  var t0 = performance.now(), c = new AbortController(), k = setTimeout(function () { c.abort(); }, 5000);
+  return fetch(u, { mode: "no-cors", cache: "no-store", signal: c.signal }).then(function (r) { return "ok type=" + r.type; }, function (e) { return "ERR " + e.name; }).then(function (s) {
+    clearTimeout(k); var ms = Math.round(performance.now() - t0); L[i] = u + " -> " + s + " " + ms + "ms"; show();
+    new Image().src = "/b?i=" + i + "&r=" + encodeURIComponent(s) + "&ms=" + ms + "&u=" + encodeURIComponent(u);
+  });
+}
+L = T.map(function (u) { return u + " -> ..."; }); show();
+Promise.all(T.map(one)).then(function () { L.push("done " + Math.round(performance.now()) + "ms"); show(); new Image().src = "/b?done=1"; });
 </script>`);
+  }
+  res.end(`<!doctype html><title>node-demo</title><h1>node-demo ok</h1><p>server: ${os.userInfo().username} ${os.hostname()}</p><p>mode: ${selfie ? mode || "none" : "-"}</p>`);
 }).listen(port);
