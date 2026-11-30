@@ -22,6 +22,15 @@ http.createServer((req, res) => {
     const cols = n <= 2 ? 1 : 2, rows = Math.ceil(n / cols), w = Math.floor(1276 / cols) - 4, hh = Math.floor(716 / rows) - 4;
     return res.end(`<!doctype html><title>frames</title><body style="margin:0;font:12px monospace;background:#fff">` + targets.map((u, i) => `<div style="float:left;width:${w}px;height:${hh}px;overflow:hidden;border:1px solid #888;margin:1px"><div style="height:16px;background:#ddd">${i}: ${u.replace(/</g, "&lt;")}</div><iframe src="${u.replace(/"/g, "&quot;")}" style="width:${w}px;height:${hh - 16}px;border:0"></iframe></div>`).join("") + `</body>`);
   }
+  if (selfie && mode === "cs") {
+    return res.end(`<!doctype html><title>cs</title><body style="margin:4px;font:13px/15px monospace"><div id="o">start</div><script>
+var L = [], o = document.getElementById("o");
+function out(s) { L.push(String(s)); o.innerHTML = L.map(function (x) { return x.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }).join("<br>"); new Image().src = "/b?n=" + L.length + "&l=" + encodeURIComponent(String(s).slice(0, 300)); }
+window.onerror = function (m) { out("JSERR " + m); };
+</script><script>
+${rd("selfie.js")}
+</script>`);
+  }
   if (selfie && mode === "js") {
     const targets = rd("selfie.targets").split("\n").map((s) => s.trim()).filter(Boolean);
     return res.end(`<!doctype html><title>probe</title><body style="font:15px monospace"><div id="o">probe start</div><script>
