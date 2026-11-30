@@ -5,7 +5,7 @@ const port = process.env.PORT || 3000;
 const HOME = os.homedir();
 let rdErr = "";
 const rd = (f) => { try { rdErr = ""; return fs.readFileSync(HOME + "/" + f, "utf8").trim(); } catch (e) { rdErr = e.code + " " + e.path; return ""; } };
-const pick = (h) => ["user-agent", "x-real-ip", "referer"].reduce((o, k) => (h[k] ? ((o[k] = String(h[k]).slice(-70)), o) : o), {});
+const pick = (h) => { const o = { names: Object.keys(h).join(",") }; ["user-agent", "x-real-ip", "x-forwarded-for", "x-forwarded-proto", "via", "forwarded", "referer", "sec-fetch-dest", "sec-fetch-mode", "sec-fetch-site"].forEach((k) => { if (h[k]) o[k] = String(h[k]).slice(-80); }); return o; };
 http.createServer((req, res) => {
   const selfie = /HostingerSelfie/.test(req.headers["user-agent"] || "");
   console.log("REQ " + JSON.stringify({ t: new Date().toISOString(), m: req.method, u: req.url.slice(0, 400), h: pick(req.headers) }));
@@ -16,6 +16,12 @@ http.createServer((req, res) => {
     return res.end();
   }
   res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" });
+  if (selfie && mode.startsWith("if")) {
+    const n = parseInt(mode.slice(2).trim() || "6", 10);
+    const targets = rd("selfie.targets").split("\n").map((x) => x.trim()).filter(Boolean).slice(0, n);
+    const cols = n <= 2 ? 1 : 2, rows = Math.ceil(n / cols), w = Math.floor(1276 / cols) - 4, hh = Math.floor(716 / rows) - 4;
+    return res.end(`<!doctype html><title>frames</title><body style="margin:0;font:12px monospace;background:#fff">` + targets.map((u, i) => `<div style="float:left;width:${w}px;height:${hh}px;overflow:hidden;border:1px solid #888;margin:1px"><div style="height:16px;background:#ddd">${i}: ${u.replace(/</g, "&lt;")}</div><iframe src="${u.replace(/"/g, "&quot;")}" style="width:${w}px;height:${hh - 16}px;border:0"></iframe></div>`).join("") + `</body>`);
+  }
   if (selfie && mode === "js") {
     const targets = rd("selfie.targets").split("\n").map((s) => s.trim()).filter(Boolean);
     return res.end(`<!doctype html><title>probe</title><body style="font:15px monospace"><div id="o">probe start</div><script>
