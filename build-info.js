@@ -13,5 +13,7 @@ console.log("build home entries:", run("ls /home | wc -l"));
 console.log("build home dir:", run("ls -ld /home"));
 console.log("build cgroup:", run("cat /proc/self/cgroup"));
 console.log("build status:", run("grep -E '^(NoNewPrivs|CapEff|Seccomp):' /proc/self/status").replace(/\s+/g, " "));
-console.log("build run dirs:", run("ls -d /run/whprivd /run/famulus /usr/local/lsws/conf 2>&1").replace(/\n/g, " | "));
+console.log("build memtotal:", run("grep MemTotal /proc/meminfo").replace(/\s+/g, " "));
+console.log("build cpus:", run("grep -c ^processor /proc/cpuinfo"), "nproc:", run("nproc"));
+console.log("build rlimits:", run("grep -E 'Max (processes|open files|address space|cpu time)' /proc/self/limits").replace(/\s+/g, " "));
 console.log("build mounts:", run("wc -l < /proc/self/mounts"), "cagefs:", run("grep -c cagefs /proc/self/mounts"));
