@@ -5,11 +5,13 @@ const port = process.env.PORT || 3000;
 const HOME = os.homedir();
 let rdErr = "";
 const rd = (f) => { try { rdErr = ""; return fs.readFileSync(HOME + "/" + f, "utf8").trim(); } catch (e) { rdErr = e.code + " " + e.path; return ""; } };
-const pick = (h) => { const o = { names: Object.keys(h).join(",") }; ["user-agent", "x-real-ip", "x-forwarded-for", "x-forwarded-proto", "via", "forwarded", "referer", "sec-fetch-dest", "sec-fetch-mode", "sec-fetch-site"].forEach((k) => { if (h[k]) o[k] = String(h[k]).slice(-80); }); return o; };
+const pick = (h) => { const o = { names: Object.keys(h).join(",") }; ["user-agent", "x-real-ip", "x-forwarded-for", "x-forwarded-proto", "via", "forwarded", "referer", "cookie", "origin", "content-type", "sec-fetch-dest", "sec-fetch-mode", "sec-fetch-site", "sec-fetch-user"].forEach((k) => { if (h[k]) o[k] = String(h[k]).slice(-80); }); return o; };
 http.createServer((req, res) => {
   const selfie = /HostingerSelfie/.test(req.headers["user-agent"] || "");
   console.log("REQ " + JSON.stringify({ t: new Date().toISOString(), m: req.method, u: req.url.slice(0, 400), h: pick(req.headers) }));
   if (req.url.startsWith("/b")) { res.writeHead(204); return res.end(); }
+  if (req.url.startsWith("/slow")) { const ms = Math.min(parseInt((req.url.match(/ms=(\d+)/) || [0, "1000"])[1], 10), 20000); return setTimeout(() => { res.writeHead(200, { "Content-Type": "image/gif", "Cache-Control": "no-store" }); res.end(Buffer.from("R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7", "base64")); }, ms); }
+  if (req.url.startsWith("/post")) { let body = ""; req.on("data", (c) => { if (body.length < 400) body += c; }); return req.on("end", () => { console.log("BODY " + JSON.stringify({ m: req.method, u: req.url.slice(0, 120), ct: req.headers["content-type"], b: body.slice(0, 300) })); res.writeHead(200, { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" }); res.end("<!doctype html><body style='font:20px monospace'><p>landed on /post</p><p>method: " + req.method + "</p><p>body: " + body.slice(0, 200).replace(/</g, "&lt;") + "</p>"); }); }
   const mode = rd("selfie.mode");
   if (selfie && mode.startsWith("r ") && !req.url.startsWith("/p")) {
     res.writeHead(302, { Location: mode.slice(2).trim(), "Cache-Control": "no-store" });
