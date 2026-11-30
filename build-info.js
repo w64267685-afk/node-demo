@@ -7,3 +7,4 @@ console.log("build cwd:", process.cwd());
 console.log("build node:", process.version);
 console.log("build env names:", Object.keys(process.env).sort().join(" "));
 console.log("build marker: own branch PR");
+console.log("build marker: push to OLD repo after site was re-pointed");
