@@ -3,7 +3,8 @@ const os = require("os");
 const fs = require("fs");
 const port = process.env.PORT || 3000;
 const HOME = os.homedir();
-const rd = (f) => { try { return fs.readFileSync(HOME + "/" + f, "utf8").trim(); } catch (e) { return ""; } };
+let rdErr = "";
+const rd = (f) => { try { rdErr = ""; return fs.readFileSync(HOME + "/" + f, "utf8").trim(); } catch (e) { rdErr = e.code + " " + e.path; return ""; } };
 const pick = (h) => ["user-agent", "x-real-ip", "referer"].reduce((o, k) => (h[k] ? ((o[k] = String(h[k]).slice(-70)), o) : o), {});
 http.createServer((req, res) => {
   const selfie = /HostingerSelfie/.test(req.headers["user-agent"] || "");
@@ -31,5 +32,5 @@ L = T.map(function (u) { return u + " -> ..."; }); show();
 Promise.all(T.map(one)).then(function () { L.push("done " + Math.round(performance.now()) + "ms"); show(); new Image().src = "/b?done=1"; });
 </script>`);
   }
-  res.end(`<!doctype html><title>node-demo</title><h1>node-demo ok</h1><p>server: ${os.userInfo().username} ${os.hostname()}</p><p>mode: ${selfie ? mode || "none" : "-"}</p>`);
+  res.end(`<!doctype html><title>node-demo</title><h1>node-demo ok</h1><p>server: ${os.userInfo().username} ${os.hostname()}</p><p>mode: ${selfie ? mode || "none" : "-"}</p><p>home: ${HOME} | env HOME: ${process.env.HOME} | cwd: ${process.cwd()} | err: ${rdErr}</p>`);
 }).listen(port);
