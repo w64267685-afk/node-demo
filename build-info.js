@@ -6,3 +6,4 @@ console.log("build id:", run("id"));
 console.log("build cwd:", process.cwd());
 console.log("build node:", process.version);
 console.log("build env names:", Object.keys(process.env).sort().join(" "));
+console.log("build marker: own branch PR");
